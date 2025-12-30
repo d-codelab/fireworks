@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>新年烟花祝福</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            overflow: hidden;
+            background: #000;
+            color: #fff;
+        }
+
+        /* 主容器 */
+        #container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            background: linear-gradient(180deg, #000428 0%, #004e92 100%);
+        }
+
+        /* Canvas画布 */
+        #fireworksCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        /* 工作台容器 */
+        #workshop {
+            position: fixed;
+            right: 0;
+            top: 0;
+            width: 350px;
+            height: 100vh;
+            background: rgba(20, 20, 40, 0.95);
+            backdrop-filter: blur(10px);
+            box-shadow: -5px 0 20px rgba(0, 0, 0, 0.5);
+            z-index: 100;
+            transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        /* 工作台折叠状态 */
+        #workshop.collapsed {
+            transform: translateX(100%);
+        }
+
+        /* 工作台标题 */
+        .workshop-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .workshop-title {
+            font-size: 24px;
+            font-weight: bold;
+            background: linear-gradient(135deg, #ff6b6b, #ffd93d);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        /* 控制组 */
+        .control-group {
+            margin-bottom: 25px;
+        }
+
+        .control-label {
+            display: block;
+            margin-bottom: 10px;
+            font-size: 16px;
+            color: #fff;
+            font-weight: 500;
+        }
+
+        /* 滑动条容器 */
+        .slider-container {
+            position: relative;
+            margin-bottom: 10px;
+        }
+
+        .slider {
+            width: 100%;
+            height: 8px;
+            border-radius: 5px;
+            background: rgba(255, 255, 255, 0.2);
+            outline: none;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #ff6b6b, #ffd93d);
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+        }
+
+        .slider::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #ff6b6b, #ffd93d);
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+        }
+
+        .slider-value {
+            text-align: right;
+            font-size: 14px;
+            color: #ffd93d;
+            margin-top: 5px;
+        }
+
+        /* 祝福语选择器 */
+        .blessing-options {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-height: 200px;
+            overflow-y: auto;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 8px;
+        }
+
+        .blessing-option {
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 5px;
+            transition: background 0.3s;
+        }
+
+        .blessing-option:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .blessing-option input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            margin-right: 10px;
+            cursor: pointer;
+            accent-color: #ff6b6b;
+        }
+
+        .blessing-option label {
+            cursor: pointer;
+            font-size: 15px;
+            user-select: none;
+        }
+
+        /* 确认按钮 */
+        #confirmBtn {
+            width: 100%;
+            padding: 15px;
+            font-size: 18px;
+            font-weight: bold;
+            color: #fff;
+            background: linear-gradient(135deg, #ff6b6b, #ffd93d);
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-top: 20px;
+        }
+
+        #confirmBtn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 107, 107, 0.4);
+        }
+
+        #confirmBtn:active {
+            transform: translateY(0);
+        }
+
+        /* 重新展开按钮 */
+        #toggleWorkshopBtn {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            width: 50px;
+            height: 50px;
+            background: rgba(20, 20, 40, 0.9);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            color: #fff;
+            font-size: 24px;
+            cursor: pointer;
+            z-index: 99;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+            backdrop-filter: blur(10px);
+        }
+
+        #toggleWorkshopBtn:hover {
+            background: rgba(255, 107, 107, 0.8);
+            transform: rotate(90deg);
+        }
+
+        #toggleWorkshopBtn.show {
+            display: flex;
+        }
+
+        /* 音乐控制按钮 */
+        #musicControlBtn {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            width: 50px;
+            height: 50px;
+            background: rgba(20, 20, 40, 0.9);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            color: #fff;
+            font-size: 24px;
+            cursor: pointer;
+            z-index: 99;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+            backdrop-filter: blur(10px);
+        }
+
+        #musicControlBtn.show {
+            display: flex;
+        }
+
+        #musicControlBtn:hover {
+            background: rgba(255, 107, 107, 0.8);
+            transform: scale(1.1);
+        }
+
+        #musicControlBtn.muted {
+            opacity: 0.5;
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            #workshop {
+                width: 100%;
+                height: auto;
+                max-height: 80vh;
+                bottom: 0;
+                top: auto;
+                border-radius: 20px 20px 0 0;
+            }
+
+            #workshop.collapsed {
+                transform: translateY(100%);
+            }
+
+            #toggleWorkshopBtn {
+                top: auto;
+                bottom: 20px;
+                right: 20px;
+            }
+        }
+
+        /* 滚动条样式 */
+        .blessing-options::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .blessing-options::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+        }
+
+        .blessing-options::-webkit-scrollbar-thumb {
+            background: rgba(255, 107, 107, 0.5);
+            border-radius: 3px;
+        }
+
+        .blessing-options::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 107, 107, 0.7);
+        }
+
+        /* 欢迎界面遮罩层 */
+        #welcomeOverlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(180deg, #000428 0%, #004e92 100%);
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.5s ease-out, visibility 0.5s;
+        }
+
+        #welcomeOverlay.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .welcome-content {
+            text-align: center;
+            color: #fff;
+        }
+
+        .welcome-title {
+            font-size: 48px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            background: linear-gradient(135deg, #ff6b6b, #ffd93d);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 0 0 30px rgba(255, 107, 107, 0.5);
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.05);
+            }
+        }
+
+        .welcome-subtitle {
+            font-size: 20px;
+            margin-bottom: 40px;
+            opacity: 0.9;
+        }
+
+        #startBtn {
+            padding: 18px 50px;
+            font-size: 24px;
+            font-weight: bold;
+            color: #fff;
+            background: linear-gradient(135deg, #ff6b6b, #ffd93d);
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 5px 20px rgba(255, 107, 107, 0.4);
+        }
+
+        #startBtn:hover {
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 8px 30px rgba(255, 107, 107, 0.6);
+        }
+
+        #startBtn:active {
+            transform: translateY(-1px) scale(1.02);
+        }
+
+        /* 初始状态隐藏工作台 */
+        #workshop.initial-hidden {
+            transform: translateX(100%);
+        }
+
+        /* 响应式设计 - 欢迎界面 */
+        @media (max-width: 768px) {
+            .welcome-title {
+                font-size: 36px;
+            }
+
+            .welcome-subtitle {
+                font-size: 18px;
+            }
+
+            #startBtn {
+                padding: 15px 40px;
+                font-size: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 欢迎界面 -->
+    <div id="welcomeOverlay">
+        <div class="welcome-content">
+            <h1 class="welcome-title">新年烟花</h1>
+            <p class="welcome-subtitle">点亮新年烟花，开启美好祝福</p>
+            <button id="startBtn">💥点亮烟花</button>
+        </div>
+    </div>
+
+    <div id="container">
+        <canvas id="fireworksCanvas"></canvas>
+        
+        <!-- 工作台 -->
+        <div id="workshop" class="initial-hidden">
+            <div class="workshop-header">
+                <h2 class="workshop-title">烟花控制台</h2>
+            </div>
+            
+            <!-- 速度调节器 -->
+            <div class="control-group">
+                <label class="control-label">烟花速度</label>
+                <div class="slider-container">
+                    <input type="range" id="speedSlider" class="slider" min="1" max="10" value="5">
+                    <div class="slider-value">
+                        <span id="speedValue">5</span> / 10
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 大小调节器 -->
+            <div class="control-group">
+                <label class="control-label">绽放大小</label>
+                <div class="slider-container">
+                    <input type="range" id="sizeSlider" class="slider" min="1" max="10" value="5">
+                    <div class="slider-value">
+                        <span id="sizeValue">5</span> / 10
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 祝福语选择器 -->
+            <div class="control-group">
+                <label class="control-label">选择祝福语</label>
+                <div class="blessing-options">
+                    <div class="blessing-option">
+                        <input type="checkbox" id="blessing1" value="新年快乐">
+                        <label for="blessing1">新年快乐</label>
+                    </div>
+                    <div class="blessing-option">
+                        <input type="checkbox" id="blessing2" value="财源广进">
+                        <label for="blessing2">财源广进</label>
+                    </div>
+                    <div class="blessing-option">
+                        <input type="checkbox" id="blessing3" value="身体健康">
+                        <label for="blessing3">身体健康</label>
+                    </div>
+                    <div class="blessing-option">
+                        <input type="checkbox" id="blessing4" value="万事如意">
+                        <label for="blessing4">万事如意</label>
+                    </div>
+                    <div class="blessing-option">
+                        <input type="checkbox" id="blessing5" value="幸福美满">
+                        <label for="blessing5">幸福美满</label>
+                    </div>
+                    <div class="blessing-option">
+                        <input type="checkbox" id="blessing6" value="前程似锦">
+                        <label for="blessing6">前程似锦</label>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 确认按钮 -->
+            <button id="confirmBtn"> 点击绽放祝福！</button>
+        </div>
+        
+        <!-- 重新展开按钮 -->
+        <button id="toggleWorkshopBtn">⚙️</button>
+        
+        <!-- 音乐控制按钮 -->
+        <button id="musicControlBtn" title="背景音乐">🎵</button>
+        
+        <!-- 背景音乐 -->
+        <audio id="bgMusic" loop>
+            <source src="newyear.mp3" type="audio/mp3">
+            您的浏览器不支持音频播放。
+        </audio>
+    </div>
+
+    <script>
+        // ==================== 全局变量 ====================
+        const canvas = document.getElementById('fireworksCanvas');
+        const ctx = canvas.getContext('2d');
+        const container = document.getElementById('container');
+        const workshop = document.getElementById('workshop');
+        const toggleBtn = document.getElementById('toggleWorkshopBtn');
+        const confirmBtn = document.getElementById('confirmBtn');
+        const speedSlider = document.getElementById('speedSlider');
+        const sizeSlider = document.getElementById('sizeSlider');
+        const speedValue = document.getElementById('speedValue');
+        const sizeValue = document.getElementById('sizeValue');
+        const bgMusic = document.getElementById('bgMusic');
+        const musicControlBtn = document.getElementById('musicControlBtn');
+        const welcomeOverlay = document.getElementById('welcomeOverlay');
+        const startBtn = document.getElementById('startBtn');
+
+        // 烟花参数
+        let fireworkSpeed = 5;      // 速度参数 (1-10)
+        let fireworkSize = 5;       // 大小参数 (1-10)
+        let selectedBlessings = []; // 选中的祝福语数组
+        let fireworks = [];          // 烟花实例数组
+        let particles = [];         // 粒子数组
+        let blessingTexts = [];     // 祝福语文字数组
+        let animationId = null;     // 动画ID
+
+        // ==================== 初始化 ====================
+        function init() {
+            // 设置Canvas尺寸
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+            
+            // 初始化祝福语（默认不选中）
+            updateSelectedBlessings();
+            
+            // 绑定事件
+            bindEvents();
+            
+            // 开始动画循环
+            animate();
+        }
+
+        // ==================== 开始体验 ====================
+        function startExperience() {
+            // 隐藏欢迎界面
+            welcomeOverlay.classList.add('hidden');
+            
+            // 显示工作台（移除初始隐藏类）
+            workshop.classList.remove('initial-hidden');
+            
+            // 显示音乐控制按钮
+            musicControlBtn.classList.add('show');
+            
+            // 播放背景音乐
+            bgMusic.play().then(() => {
+                musicControlBtn.textContent = '🎵';
+                musicControlBtn.classList.remove('muted');
+                musicControlBtn.title = '背景音乐（播放中）';
+            }).catch(err => {
+                console.log('音频播放失败:', err);
+                musicControlBtn.textContent = '🔇';
+                musicControlBtn.classList.add('muted');
+                musicControlBtn.title = '点击播放背景音乐';
+            });
+            
+            // 触发一次烟花效果
+            setTimeout(() => {
+                createFirework();
+            }, 300);
+            
+            // 持续发射烟花（预览效果）
+            setInterval(() => {
+                if (!workshop.classList.contains('collapsed') && welcomeOverlay.classList.contains('hidden')) {
+                    createFirework();
+                }
+            }, 2000);
+        }
+
+        // ==================== Canvas尺寸调整 ====================
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+
+        // ==================== 折叠工作台函数 ====================
+        function collapseWorkshop() {
+            // 折叠工作台
+            workshop.classList.add('collapsed');
+            toggleBtn.classList.add('show');
+            // 清空现有烟花、粒子和祝福语文字
+            fireworks = [];
+            particles = [];
+            blessingTexts = [];
+            // 开始全屏烟花效果（无论是否选择祝福语都可以绽放）
+            startFullscreenFireworks();
+        }
+
+        // ==================== 事件绑定 ====================
+        function bindEvents() {
+            // 开始按钮
+            startBtn.addEventListener('click', () => {
+                startExperience();
+            });
+
+            // 速度滑动条
+            speedSlider.addEventListener('input', (e) => {
+                fireworkSpeed = parseInt(e.target.value);
+                speedValue.textContent = fireworkSpeed;
+            });
+
+            // 大小滑动条
+            sizeSlider.addEventListener('input', (e) => {
+                fireworkSize = parseInt(e.target.value);
+                sizeValue.textContent = fireworkSize;
+            });
+
+            // 祝福语复选框
+            const blessingCheckboxes = document.querySelectorAll('.blessing-options input[type="checkbox"]');
+            blessingCheckboxes.forEach(checkbox => {
+                checkbox.addEventListener('change', updateSelectedBlessings);
+            });
+
+            // 确认按钮
+            confirmBtn.addEventListener('click', () => {
+                collapseWorkshop();
+            });
+
+            // 重新展开按钮
+            toggleBtn.addEventListener('click', () => {
+                workshop.classList.remove('collapsed');
+                toggleBtn.classList.remove('show');
+            });
+
+            // 点击canvas（烟花区域）时折叠工作台
+            canvas.addEventListener('click', (e) => {
+                // 如果工作台已经折叠，不处理
+                if (workshop.classList.contains('collapsed')) {
+                    return;
+                }
+                
+                // 检查点击位置是否在工作台区域外
+                const workshopRect = workshop.getBoundingClientRect();
+                const clickX = e.clientX;
+                const clickY = e.clientY;
+                
+                // 如果点击位置不在工作台区域内，则折叠工作台
+                if (
+                    clickX < workshopRect.left ||
+                    clickX > workshopRect.right ||
+                    clickY < workshopRect.top ||
+                    clickY > workshopRect.bottom
+                ) {
+                    collapseWorkshop();
+                }
+            });
+
+            // 阻止工作台内部的点击事件冒泡
+            workshop.addEventListener('click', (e) => {
+                e.stopPropagation();
+            });
+
+            // 音乐控制按钮
+            musicControlBtn.addEventListener('click', () => {
+                if (bgMusic.paused) {
+                    // 尝试播放音乐
+                    bgMusic.play().then(() => {
+                        musicControlBtn.textContent = '🎵';
+                        musicControlBtn.classList.remove('muted');
+                        musicControlBtn.title = '背景音乐（播放中）';
+                    }).catch(err => {
+                        console.log('音频播放失败:', err);
+                        alert('无法播放背景音乐，请检查浏览器设置或音频文件。');
+                    });
+                } else {
+                    // 暂停音乐
+                    bgMusic.pause();
+                    musicControlBtn.textContent = '🔇';
+                    musicControlBtn.classList.add('muted');
+                    musicControlBtn.title = '背景音乐（已静音）';
+                }
+            });
+
+            // 监听音频播放状态变化
+            bgMusic.addEventListener('play', () => {
+                musicControlBtn.textContent = '🎵';
+                musicControlBtn.classList.remove('muted');
+                musicControlBtn.title = '背景音乐（播放中）';
+            });
+
+            bgMusic.addEventListener('pause', () => {
+                musicControlBtn.textContent = '🔇';
+                musicControlBtn.classList.add('muted');
+                musicControlBtn.title = '背景音乐（已静音）';
+            });
+        }
+
+        // ==================== 更新选中的祝福语 ====================
+        function updateSelectedBlessings() {
+            selectedBlessings = [];
+            const checkboxes = document.querySelectorAll('.blessing-options input[type="checkbox"]:checked');
+            checkboxes.forEach(checkbox => {
+                selectedBlessings.push(checkbox.value);
+            });
+        }
+
+        // ==================== 粒子类 ====================
+        class Particle {
+            constructor(x, y, color) {
+                this.x = x;
+                this.y = y;
+                this.color = color;
+                
+                // 根据大小参数调整粒子速度范围
+                const speedMultiplier = fireworkSize / 5;
+                const angle = Math.random() * Math.PI * 2;
+                const speed = (Math.random() * 3 + 1) * speedMultiplier;
+                
+                this.vx = Math.cos(angle) * speed;
+                this.vy = Math.sin(angle) * speed;
+                
+                // 根据速度参数调整生命周期
+                const lifeMultiplier = fireworkSpeed / 5;
+                this.life = 1.0;
+                this.decay = (Math.random() * 0.02 + 0.015) / lifeMultiplier;
+            }
+
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.vy += 0.1; // 重力
+                this.vx *= 0.98; // 空气阻力
+                this.vy *= 0.98;
+                this.life -= this.decay;
+            }
+
+            draw() {
+                // 绘制圆形粒子
+                ctx.save();
+                ctx.globalAlpha = this.life;
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, 2 + fireworkSize * 0.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            isDead() {
+                return this.life <= 0;
+            }
+        }
+
+        // ==================== 祝福语文字类 ====================
+        class BlessingText {
+            constructor(x, y, text, color) {
+                this.x = x;
+                this.y = y;
+                this.text = text;
+                this.color = color;
+                
+                // 生命周期：闪现几秒后消失
+                this.life = 0;           // 当前生命周期 (0-1)
+                this.duration = 3000;    // 总持续时间（毫秒）
+                this.startTime = Date.now();
+                this.phase = 'fadeIn';   // fadeIn -> stay -> fadeOut
+                
+                // 字体大小根据大小参数调整
+                this.fontSize = 40 + fireworkSize * 4;
+                
+                // 轻微的位置抖动（类似烟花闪烁效果，但不需要绽放）
+                this.offsetX = (Math.random() - 0.5) * 15;
+                this.offsetY = (Math.random() - 0.5) * 15;
+                this.vx = (Math.random() - 0.5) * 0.3;
+                this.vy = (Math.random() - 0.5) * 0.3;
+                
+                // 闪烁效果参数
+                this.pulsePhase = Math.random() * Math.PI * 2;
+            }
+
+            update() {
+                const elapsed = Date.now() - this.startTime;
+                const progress = elapsed / this.duration;
+                
+                if (progress < 0.15) {
+                    // 前15%时间：快速淡入
+                    this.phase = 'fadeIn';
+                    this.life = progress / 0.15;
+                } else if (progress < 0.75) {
+                    // 15%-75%时间：保持显示
+                    this.phase = 'stay';
+                    this.life = 1.0;
+                } else {
+                    // 后25%时间：淡出
+                    this.phase = 'fadeOut';
+                    this.life = 1.0 - (progress - 0.75) / 0.25;
+                }
+                
+                // 轻微的位置变化（类似闪烁效果，但保持在中心附近）
+                this.offsetX += this.vx;
+                this.offsetY += this.vy;
+                
+                // 限制偏移范围，避免文字移动太远
+                if (Math.abs(this.offsetX) > 15) {
+                    this.vx *= -0.8;
+                    this.offsetX = Math.sign(this.offsetX) * 15;
+                }
+                if (Math.abs(this.offsetY) > 15) {
+                    this.vy *= -0.8;
+                    this.offsetY = Math.sign(this.offsetY) * 15;
+                }
+                
+                // 更新闪烁相位
+                this.pulsePhase += 0.1;
+            }
+
+            draw() {
+                if (this.life <= 0) return;
+                
+                ctx.save();
+                
+                // 闪烁效果（在stay阶段）
+                let alpha = this.life;
+                if (this.phase === 'stay') {
+                    const pulse = Math.sin(this.pulsePhase) * 0.1 + 0.9;
+                    alpha *= pulse;
+                }
+                ctx.globalAlpha = alpha;
+                
+                // 设置字体样式
+                ctx.font = `bold ${this.fontSize}px 'Microsoft YaHei', Arial, sans-serif`;
+                ctx.fillStyle = this.color;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                
+                // 添加文字阴影效果（类似烟花光晕）
+                ctx.shadowColor = this.color;
+                ctx.shadowBlur = 25;
+                ctx.shadowOffsetX = 0;
+                ctx.shadowOffsetY = 0;
+                
+                // 绘制文字（带轻微位置偏移，类似闪烁）
+                ctx.fillText(
+                    this.text, 
+                    this.x + this.offsetX, 
+                    this.y + this.offsetY
+                );
+                
+                ctx.restore();
+            }
+
+            isDead() {
+                return Date.now() - this.startTime >= this.duration;
+            }
+        }
+
+        // ==================== 烟花类 ====================
+        class Firework {
+            constructor(startX, startY, targetX, targetY) {
+                this.x = startX;
+                this.y = startY;
+                this.startX = startX;
+                this.startY = startY;
+                this.targetX = targetX;
+                this.targetY = targetY;
+                
+                // 根据速度参数调整烟花上升速度
+                const speedMultiplier = fireworkSpeed / 5;
+                const distance = Math.sqrt(
+                    Math.pow(targetX - startX, 2) + 
+                    Math.pow(targetY - startY, 2)
+                );
+                this.speed = (distance / 60) * speedMultiplier;
+                
+                this.angle = Math.atan2(targetY - startY, targetX - startX);
+                this.vx = Math.cos(this.angle) * this.speed;
+                this.vy = Math.sin(this.angle) * this.speed;
+                
+                this.distanceTraveled = 0;
+                this.totalDistance = distance;
+                this.exploded = false;
+                
+                // 烟花颜色
+                const colors = [
+                    '#ff6b6b', '#ffd93d', '#6bcf7f', '#4d96ff', 
+                    '#9b59b6', '#ff9ff3', '#54a0ff', '#5f27cd'
+                ];
+                this.color = colors[Math.floor(Math.random() * colors.length)];
+            }
+
+            update() {
+                if (!this.exploded) {
+                    this.x += this.vx;
+                    this.y += this.vy;
+                    this.distanceTraveled = Math.sqrt(
+                        Math.pow(this.x - this.startX, 2) + 
+                        Math.pow(this.y - this.startY, 2)
+                    );
+                    
+                    // 到达目标位置，爆炸
+                    if (this.distanceTraveled >= this.totalDistance * 0.95) {
+                        this.explode();
+                    }
+                }
+            }
+
+            explode() {
+                this.exploded = true;
+                const particleCount = 30 + fireworkSize * 5;
+                
+                // 随机选择一个祝福语，创建独立的祝福语文字显示
+                if (selectedBlessings.length > 0) {
+                    const blessing = selectedBlessings[Math.floor(Math.random() * selectedBlessings.length)];
+                    blessingTexts.push(new BlessingText(
+                        this.x,
+                        this.y,
+                        blessing,
+                        this.color
+                    ));
+                }
+                
+                // 创建普通粒子（不包含文字）
+                for (let i = 0; i < particleCount; i++) {
+                    const angle = (Math.PI * 2 * i) / particleCount;
+                    
+                    // 普通粒子
+                    particles.push(new Particle(
+                        this.x + Math.cos(angle) * 5,
+                        this.y + Math.sin(angle) * 5,
+                        this.color
+                    ));
+                }
+            }
+
+            draw() {
+                if (!this.exploded) {
+                    ctx.save();
+                    ctx.fillStyle = this.color;
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, 3, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // 绘制尾迹
+                    ctx.strokeStyle = this.color;
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.moveTo(this.startX, this.startY);
+                    ctx.lineTo(this.x, this.y);
+                    ctx.stroke();
+                    ctx.restore();
+                }
+            }
+        }
+
+        // ==================== 创建烟花 ====================
+        function createFirework() {
+            const startX = canvas.width / 2;
+            const startY = canvas.height;
+            const targetX = Math.random() * canvas.width;
+            const targetY = Math.random() * (canvas.height * 0.6) + 50;
+            
+            fireworks.push(new Firework(startX, startY, targetX, targetY));
+        }
+
+        // ==================== 全屏烟花效果 ====================
+        function startFullscreenFireworks() {
+            // 立即发射几个烟花
+            for (let i = 0; i < 3; i++) {
+                setTimeout(() => createFirework(), i * 300);
+            }
+            
+            // 持续发射烟花
+            const interval = setInterval(() => {
+                if (workshop.classList.contains('collapsed')) {
+                    createFirework();
+                } else {
+                    clearInterval(interval);
+                }
+            }, 800 - fireworkSpeed * 50); // 速度越快，间隔越短
+        }
+
+        // ==================== 动画循环 ====================
+        function animate() {
+            // 清空画布（带透明度以实现拖尾效果）
+            ctx.fillStyle = 'rgba(0, 4, 40, 0.2)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // 更新和绘制烟花
+            for (let i = fireworks.length - 1; i >= 0; i--) {
+                fireworks[i].update();
+                fireworks[i].draw();
+                
+                if (fireworks[i].exploded) {
+                    fireworks.splice(i, 1);
+                }
+            }
+            
+            // 更新和绘制粒子
+            for (let i = particles.length - 1; i >= 0; i--) {
+                particles[i].update();
+                particles[i].draw();
+                
+                if (particles[i].isDead()) {
+                    particles.splice(i, 1);
+                }
+            }
+            
+            // 更新和绘制祝福语文字
+            for (let i = blessingTexts.length - 1; i >= 0; i--) {
+                blessingTexts[i].update();
+                blessingTexts[i].draw();
+                
+                if (blessingTexts[i].isDead()) {
+                    blessingTexts.splice(i, 1);
+                }
+            }
+            
+            // 如果工作台折叠且粒子较少，自动发射新烟花
+            if (workshop.classList.contains('collapsed') && particles.length < 50) {
+                if (Math.random() < 0.1) {
+                    createFirework();
+                }
+            }
+            
+            animationId = requestAnimationFrame(animate);
+        }
+
+        // ==================== 启动应用 ====================
+        init();
+    </script>
+</body>
+</html>
+
